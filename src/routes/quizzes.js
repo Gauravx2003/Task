@@ -7,6 +7,7 @@ const { getAdaptiveMix } = require('../services/adaptive');
 const { chatJSON } = require('../services/ai');
 const { QuestionArraySchema } = require('../services/validators');
 const { gradeMCQ, gradeShortAnswerAI, generateSuggestions, generateHint } = require('../services/scoring');
+const { sendQuizResults } = require('../services/email');
 
 const router = express.Router();
 
@@ -165,12 +166,34 @@ router.post('/:quizId/submit', async (req, res) => {
       data: { completedAt: new Date(), scorePercent }
     });
 
-    // 7. Return result
+    // 7. Send email notification (if user has email)
+    let emailResult = null;
+    try {
+      const user = await prisma.user.findUnique({ where: { id: userId } });
+      console.log('User data for email:', { userId, userEmail: user?.email, hasEmail: !!user?.email });
+      
+      if (user?.email) {
+        emailResult = await sendQuizResults(user.email, 
+          { ...attempt, completedAt: new Date(), scorePercent }, 
+          quiz, 
+          perQuestion, 
+          suggestions
+        );
+      } else {
+        console.log('No email found for user:', userId);
+      }
+    } catch (emailError) {
+      console.error('Email notification failed:', emailError);
+      // Don't fail the request if email fails
+    }
+
+    // 8. Return result
     res.json({
       attemptId: attempt.id,
       scorePercent,
       perQuestion,
-      suggestions
+      suggestions,
+      emailSent: emailResult?.success || false
     });
   } catch (err) {
     console.error(err);
@@ -241,6 +264,132 @@ router.post('/:quizId/retry', async (req, res) => {
   }
 });
 
+
+// GET /quizzes/leaderboard
+router.get('/leaderboard', async (req, res) => {
+  const { grade, subject, limit = 10, includeStats = 'false', period } = req.query;
+
+  try {
+    // Validate required parameters
+    if (!grade || !subject) {
+      return res.status(400).json({ 
+        error: 'Both grade and subject are required' 
+      });
+    }
+
+    // Parse limit with validation
+    const limitNum = Math.min(Math.max(parseInt(limit) || 10, 1), 50);
+
+    // Build where clause
+    const whereClause = {
+      completedAt: { not: null }, // Only completed attempts
+      scorePercent: { not: null }, // Only attempts with scores
+      quiz: {
+        grade: String(grade),
+        subject: String(subject)
+      }
+    };
+
+    // Add time period filter if specified
+    if (period) {
+      const now = new Date();
+      let startDate;
+      
+      switch (period) {
+        case 'today':
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          break;
+        case 'week':
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case 'month':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          break;
+        case 'year':
+          startDate = new Date(now.getFullYear(), 0, 1);
+          break;
+        default:
+          return res.status(400).json({ error: 'Invalid period. Use: today, week, month, year' });
+      }
+      
+      whereClause.completedAt = { ...whereClause.completedAt, gte: startDate };
+    }
+
+    // Get top scores for the specified grade and subject
+    const leaderboard = await prisma.attempt.findMany({
+      where: whereClause,
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true
+          }
+        },
+        quiz: {
+          select: {
+            id: true,
+            grade: true,
+            subject: true
+          }
+        }
+      },
+      orderBy: [
+        { scorePercent: 'desc' }, // Highest scores first
+        { completedAt: 'asc' }    // Earlier completion breaks ties
+      ],
+      take: limitNum
+    });
+
+    // Transform data for response
+    const leaderboardData = leaderboard.map((attempt, index) => ({
+      rank: index + 1,
+      username: attempt.user.username,
+      scorePercent: attempt.scorePercent,
+      completedAt: attempt.completedAt,
+      quizId: attempt.quiz.id,
+      attemptId: attempt.id
+    }));
+
+    // Calculate statistics if requested
+    let stats = null;
+    if (includeStats === 'true') {
+      const allScores = await prisma.attempt.findMany({
+        where: whereClause,
+        select: { scorePercent: true }
+      });
+
+      const scores = allScores.map(a => Number(a.scorePercent));
+      if (scores.length > 0) {
+        const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+        const sorted = scores.sort((a, b) => a - b);
+        const median = sorted[Math.floor(sorted.length / 2)];
+        
+        stats = {
+          totalParticipants: scores.length,
+          averageScore: Math.round(avg * 100) / 100,
+          medianScore: median,
+          highestScore: Math.max(...scores),
+          lowestScore: Math.min(...scores)
+        };
+      }
+    }
+
+    res.json({
+      grade,
+      subject,
+      totalEntries: leaderboardData.length,
+      leaderboard: leaderboardData,
+      ...(stats && { stats })
+    });
+
+  } catch (err) {
+    console.error('Leaderboard query failed:', err);
+    res.status(500).json({ 
+      error: 'Failed to fetch leaderboard', 
+      detail: String(err) 
+    });
+  }
+});
 
 module.exports = router;
 

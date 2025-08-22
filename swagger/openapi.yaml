@@ -17,6 +17,7 @@ components:
       properties:
         username: { type: string, example: gaurav }
         password: { type: string, example: anything }
+        email: { type: string, format: email, example: user@example.com }
     LoginResponse:
       type: object
       properties:
@@ -100,7 +101,7 @@ components:
         feedback: { type: string, example: Correct }
     SubmitResult:
       type: object
-      required: [attemptId, scorePercent, perQuestion, suggestions]
+      required: [attemptId, scorePercent, perQuestion, suggestions, emailSent]
       properties:
         attemptId: { type: string, format: uuid }
         scorePercent: { type: integer, example: 85 }
@@ -111,6 +112,7 @@ components:
         suggestions:
           type: array
           items: { type: string }
+        emailSent: { type: boolean, description: "Whether results email was sent successfully" }
     AttemptHistoryItem:
       type: object
       properties:
@@ -126,6 +128,38 @@ components:
           properties:
             grade: { type: string, example: "6" }
             subject: { type: string, example: science }
+    LeaderboardEntry:
+      type: object
+      required: [rank, username, scorePercent, completedAt]
+      properties:
+        rank: { type: integer, example: 1 }
+        username: { type: string, example: "john_doe" }
+        scorePercent: { type: number, example: 95 }
+        completedAt: { type: string, format: date-time }
+        quizId: { type: string, format: uuid }
+        attemptId: { type: string, format: uuid }
+    LeaderboardStats:
+      type: object
+      required: [totalParticipants, averageScore, medianScore, highestScore, lowestScore]
+      properties:
+        totalParticipants: { type: integer, example: 25 }
+        averageScore: { type: number, example: 78.5 }
+        medianScore: { type: number, example: 82 }
+        highestScore: { type: number, example: 100 }
+        lowestScore: { type: number, example: 45 }
+    LeaderboardResponse:
+      type: object
+      required: [grade, subject, totalEntries, leaderboard]
+      properties:
+        grade: { type: string, example: "6" }
+        subject: { type: string, example: "science" }
+        totalEntries: { type: integer, example: 10 }
+        leaderboard:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+        stats:
+          $ref: '#/components/schemas/LeaderboardStats'
     ErrorResponse:
       type: object
       properties:
@@ -274,6 +308,52 @@ paths:
                   $ref: '#/components/schemas/AttemptHistoryItem'
         '500':
           description: Failed to fetch history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quizzes/leaderboard:
+    get:
+      summary: Get leaderboard for a specific grade and subject
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: grade
+          required: true
+          schema: { type: string, example: "6" }
+          description: Grade level (e.g., "6", "7", "8")
+        - in: query
+          name: subject
+          required: true
+          schema: { type: string, example: "science" }
+          description: Subject name (e.g., "science", "math", "history")
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, minimum: 1, maximum: 50 }
+          description: Number of top scores to return
+        - in: query
+          name: includeStats
+          schema: { type: boolean, default: false }
+          description: Include statistics (total participants, average score, etc.)
+        - in: query
+          name: period
+          schema: { type: string, enum: [today, week, month, year] }
+          description: Filter by time period (optional)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResponse'
+        '400':
+          description: Missing required parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Failed to fetch leaderboard
           content:
             application/json:
               schema:
