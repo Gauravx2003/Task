@@ -3,7 +3,7 @@ info:
   title: AI Quizzer API (Day 1 Scaffold)
   version: 0.1.0
 servers:
-  - url: http://localhost:8080
+  - url: https://task-2-eq8c.onrender.com
 components:
   securitySchemes:
     bearerAuth:
