@@ -21,7 +21,7 @@ const generateSchema = z.object({
 // Day 1: return stub data but write a Quiz row in DB
 // POST /quizzes/generate
 router.post('/generate', async (req, res) => {
-  console.log("Request ", req.body)
+  //console.log("Request ", req.body)
   const userId = req.user.sub;
   const { grade, subject, count = 5 } = req.body;
 
@@ -30,15 +30,35 @@ router.post('/generate', async (req, res) => {
     const mix = await getAdaptiveMix(prisma, userId, count);
 
     // 2. Ask AI for questions
-    const system = `You are an expert tutor. Return a JSON array of quiz questions. 
+    const system = `You are an expert tutor creating diverse, engaging quiz questions. Return a JSON array of questions.
+
+IMPORTANT RULES:
+- Vary question types, topics, and approaches within the subject
+- Use different contexts, scenarios, and real-world applications
+- Mix conceptual, analytical, and practical questions
+- Ensure questions are age-appropriate for the grade level
+- Make each question unique and engaging
+
 Each object must have: id(string), type("mcq" or "short"), difficulty("easy"/"medium"/"hard"), text(string).
 If mcq: include options(array of {id,text}) and answerKey.correctOptionId.
-If short: include answerKey.keywords (array of strings).`;
+If short: include answerKey.keywords (array of strings).
+
+For MCQs: Make distractors plausible but clearly incorrect.`;
 
     const userPrompt = `Subject: ${subject}, Grade: ${grade}.
-Generate ${count} questions with this difficulty split: ${JSON.stringify(mix)}.`;
+Generate ${count} diverse questions with this difficulty split: ${JSON.stringify(mix)}.
 
-    const questionsRaw = await chatJSON(system, userPrompt, { temperature: 0.7, max_tokens: 1500 });
+Focus on different aspects of ${subject}:
+- Core concepts and fundamentals
+- Real-world applications
+- Problem-solving scenarios
+- Critical thinking challenges
+- Practical examples
+
+Ensure variety in question styles and topics.
+Session ID: ${Date.now()} (for randomization)`;
+
+    const questionsRaw = await chatJSON(system, userPrompt, { temperature: 0.9, max_tokens: 1500 });
     const questions = QuestionArraySchema.parse(questionsRaw);
 
     // 3. Save quiz + questions in DB
@@ -158,7 +178,7 @@ router.post('/:quizId/submit', async (req, res) => {
     const scorePercent = Math.round((totalScore / quiz.questions.length) * 100);
 
     // 5. Generate suggestions (AI, fallback safe)
-    const suggestions = await generateSuggestions(mistakes);
+    const suggestions = await generateSuggestions(mistakes, quiz.subject, scorePercent);
 
     // 6. Save attempt result
     await prisma.attempt.update({

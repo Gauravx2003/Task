@@ -32,27 +32,84 @@ Student answer: ${givenText || ''}`;
 }
 
 /** Suggestions after grading */
-async function generateSuggestions(mistakes) {
-  const system = 'You are a helpful tutor. Return exactly 2 short, actionable study tips as a JSON array of strings.';
-  const user = `Mistakes: ${JSON.stringify(mistakes)}`;
+async function generateSuggestions(mistakes, subject, scorePercent) {
+  const system = `You are an expert tutor providing personalized study recommendations. 
+
+IMPORTANT RULES:
+1. Base suggestions on the specific SUBJECT and student's PERFORMANCE
+2. Provide SUBJECT-SPECIFIC study strategies and resources
+3. Consider the student's SCORE to tailor recommendations
+4. Focus on the specific MISTAKES made
+5. Give actionable, practical advice
+6. Be encouraging and constructive
+7. Suggest specific topics or concepts to review
+
+Return exactly 2 personalized study recommendations as a JSON array of strings.`;
+
+  const performanceLevel = scorePercent >= 90 ? 'excellent' : 
+                          scorePercent >= 80 ? 'good' : 
+                          scorePercent >= 70 ? 'fair' : 
+                          scorePercent >= 60 ? 'needs improvement' : 'struggling';
+
+  const user = `Subject: ${subject}
+Student Performance: ${performanceLevel} (${scorePercent}%)
+Mistakes Made: ${JSON.stringify(mistakes)}
+
+Provide 2 specific, actionable study recommendations for this student in ${subject}.`;
+
   try {
-    const arr = await chatJSON(system, user, { temperature: 0.3, max_tokens: 200 });
+    const arr = await chatJSON(system, user, { temperature: 0.4, max_tokens: 300 });
     if (Array.isArray(arr) && arr.length) return arr.slice(0, 2);
-    return ['Review your mistakes.', 'Practice more examples.'];
+    
+    // Fallback suggestions based on performance
+    if (scorePercent >= 80) {
+      return [
+        `Continue exploring advanced ${subject} concepts to maintain your strong performance.`,
+        `Try challenging yourself with more complex ${subject} problems to further develop your skills.`
+      ];
+    } else if (scorePercent >= 60) {
+      return [
+        `Review the fundamental concepts in ${subject} that you missed in this quiz.`,
+        `Practice more ${subject} problems focusing on the areas where you made mistakes.`
+      ];
+    } else {
+      return [
+        `Start with the basics of ${subject} and build a strong foundation.`,
+        `Consider seeking additional help or resources for ${subject} concepts.`
+      ];
+    }
   } catch {
-    return ['Review your mistakes.', 'Practice more examples.'];
+    return [
+      `Review the ${subject} concepts you struggled with in this quiz.`,
+      `Practice more ${subject} problems to improve your understanding.`
+    ];
   }
 }
 
 /** Hint generation */
 async function generateHint(questionText, userAnswer) {
-  const system = 'You give concise, non-spoiler hints.';
-  const user = `Question: ${questionText}\nUser Answer: ${userAnswer || ''}`;
+  const system = `You are a helpful tutor providing strategic hints. Your hints should:
+
+1. GUIDE the student toward the answer without giving it away
+2. Focus on the THINKING PROCESS or APPROACH needed
+3. Reference relevant CONCEPTS or PRINCIPLES
+4. Be SPECIFIC to the question content
+5. Consider the student's answer to provide targeted guidance
+6. Use phrases like "Consider...", "Think about...", "Remember that..."
+7. Avoid direct answers or obvious clues
+
+Keep hints concise (1-2 sentences) and educational.`;
+
+  const user = `Question: ${questionText}
+Student's Answer: ${userAnswer || '(no answer provided)'}
+
+Provide a helpful hint that guides the student toward the correct approach without revealing the answer.`;
+
   try {
-    const hint = await chat([{ role: 'system', content: system }, { role: 'user', content: user }], { temperature: 0.7, max_tokens: 120 });
-    return String(hint || 'Think about the main concept.').trim();
+    const hint = await chat([{ role: 'system', content: system }, { role: 'user', content: user }], { temperature: 0.5, max_tokens: 150 });
+    return String(hint || 'Consider the key concepts involved in this question.').trim();
   } catch {
-    return 'Think about the main concept.';
+    return 'Consider the key concepts involved in this question.';
   }
 }
 
