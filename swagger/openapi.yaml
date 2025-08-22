@@ -182,6 +182,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email or username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /quizzes/generate:
     post:
       summary: Generate a quiz (Day 1 stub, creates DB quiz row and returns placeholder questions)
@@ -378,6 +396,12 @@ paths:
                   attemptId: { type: string, format: uuid }
         '404':
           description: Quiz not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already exists
           content:
             application/json:
               schema:
