@@ -1,0 +1,322 @@
+openapi: 3.0.3
+info:
+  title: AI Quizzer API (Day 1 Scaffold)
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: gaurav }
+        password: { type: string, example: anything }
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string }
+    GenerateQuizRequest:
+      type: object
+      required: [grade, subject]
+      properties:
+        grade: { type: string, example: "6" }
+        subject: { type: string, example: "science" }
+        count: { type: integer, example: 10, minimum: 1, maximum: 50 }
+    MCQOption:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string, example: a }
+        text: { type: string, example: Earth }
+    Question:
+      type: object
+      required: [id, type, difficulty, text]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [mcq, short] }
+        difficulty: { type: string, enum: [easy, medium, hard] }
+        text: { type: string }
+        options:
+          type: array
+          description: Present only for MCQ questions
+          items:
+            $ref: '#/components/schemas/MCQOption'
+    QuizResponse:
+      type: object
+      properties:
+        quizId: { type: string, format: uuid }
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+    HintRequest:
+      type: object
+      properties:
+        userAnswer:
+          type: object
+          properties:
+            text: { type: string, example: I think it's photosynthesis }
+    HintResponse:
+      type: object
+      required: [hint]
+      properties:
+        hint: { type: string, example: Think about how plants make food using sunlight. }
+    SubmitAnswersRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, value]
+            properties:
+              questionId: { type: string, format: uuid }
+              value:
+                oneOf:
+                  - type: object
+                    description: MCQ answer
+                    required: [optionId]
+                    properties:
+                      optionId: { type: string, example: a }
+                  - type: object
+                    description: Short answer
+                    required: [text]
+                    properties:
+                      text: { type: string, example: photosynthesis }
+    PerQuestionResult:
+      type: object
+      required: [questionId, isCorrect, score]
+      properties:
+        questionId: { type: string, format: uuid }
+        isCorrect: { type: boolean }
+        score: { type: number, format: float, example: 1 }
+        feedback: { type: string, example: Correct }
+    SubmitResult:
+      type: object
+      required: [attemptId, scorePercent, perQuestion, suggestions]
+      properties:
+        attemptId: { type: string, format: uuid }
+        scorePercent: { type: integer, example: 85 }
+        perQuestion:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerQuestionResult'
+        suggestions:
+          type: array
+          items: { type: string }
+    AttemptHistoryItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        quizId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        scorePercent: { type: number, example: 85 }
+        meta: { type: object, nullable: true }
+        quiz:
+          type: object
+          properties:
+            grade: { type: string, example: "6" }
+            subject: { type: string, example: science }
+    ErrorResponse:
+      type: object
+      properties:
+        error: { type: string }
+        detail: { type: string }
+paths:
+  /auth/login:
+    post:
+      summary: Mock login (accepts any username/password) and returns JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+  /quizzes/generate:
+    post:
+      summary: Generate a quiz (Day 1 stub, creates DB quiz row and returns placeholder questions)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateQuizRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '502':
+          description: AI generation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quizzes/{quizId}/questions/{questionId}/hint:
+    post:
+      summary: Get a hint for a question (Day 1 stub)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HintRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HintResponse'
+        '404':
+          description: Question not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Hint generation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quizzes/{quizId}/submit:
+    post:
+      summary: Submit answers and get evaluation (Day 1 stub)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAnswersRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResult'
+        '500':
+          description: Submit failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quizzes/history:
+    get:
+      summary: Get quiz attempt history (Day 1 stub)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: grade
+          schema: { type: string }
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: minMarks
+          schema: { type: number }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttemptHistoryItem'
+        '500':
+          description: Failed to fetch history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quizzes/{quizId}/retry:
+    post:
+      summary: Start a new attempt for an existing quiz
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attemptId: { type: string, format: uuid }
+        '404':
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Retry failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
