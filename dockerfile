@@ -2,44 +2,33 @@
 
 FROM node:20-alpine
 
-# Install system dependencies
-RUN apk add --no-cache dumb-init
-
-# Create app user for security
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nodejs -u 1001
+# Install dependencies: openssl (for Prisma), dumb-init (for process management)
+RUN apk add --no-cache openssl dumb-init
 
 ENV NODE_ENV=production
 WORKDIR /app
 
-# Copy package files first (better caching)
-COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
-
-# Copy prisma schema and generate client
-COPY prisma ./prisma
-RUN npx prisma generate
-
-# Copy application source
-COPY src ./src
-COPY swagger ./swagger
-
-# Create necessary directories and set permissions
-RUN mkdir -p /app/logs && chown -R nodejs:nodejs /app
-
-# Switch to non-root user
+# Add non-root user (optional but recommended)
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
 USER nodejs
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:${PORT:-8080}/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"
+# Copy package files and install deps
+COPY --chown=nodejs:nodejs package*.json ./
+RUN npm ci --omit=dev
 
-# Environment variables
+# Copy Prisma schema and generate client
+COPY --chown=nodejs:nodejs prisma ./prisma
+RUN npx prisma generate
+
+# Copy app source
+COPY --chown=nodejs:nodejs . .
+
+# Expose port (Render will override with PORT env var)
 ENV PORT=8080
 EXPOSE 8080
 
 # Use dumb-init to handle signals properly
-ENTRYPOINT ["dumb-init", "--"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 
-# Start the application
+# Run migrations then start the app
 CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
