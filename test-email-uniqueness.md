@@ -1,10 +1,10 @@
-# Email Uniqueness Test Guide
+# Mock Authentication Test Guide
 
-## Testing Email Uniqueness in Auth System
+## Testing Mock Authentication System
 
-### 1. First User Registration
+### 1. First User Login (Creates User)
 ```bash
-curl -X POST http://localhost:8080/auth/register \
+curl -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "john_doe",
@@ -14,9 +14,9 @@ curl -X POST http://localhost:8080/auth/register \
 ```
 **Expected Response:** `200 OK` with JWT token
 
-### 2. Second User with Different Email
+### 2. Second User Login (Creates User)
 ```bash
-curl -X POST http://localhost:8080/auth/register \
+curl -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "jane_smith",
@@ -26,29 +26,17 @@ curl -X POST http://localhost:8080/auth/register \
 ```
 **Expected Response:** `200 OK` with JWT token
 
-### 3. Third User with Existing Email (Should Fail)
+### 3. Login with Same Username (Returns Existing User)
 ```bash
-curl -X POST http://localhost:8080/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "bob_wilson",
-    "password": "password789",
-    "email": "john@example.com"
-  }'
-```
-**Expected Response:** `409 Conflict` with error message
-
-### 3b. User with Duplicate Username (Should Fail)
-```bash
-curl -X POST http://localhost:8080/auth/register \
+curl -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "john_doe",
-    "password": "password789",
-    "email": "bob@example.com"
+    "password": "any_password",
+    "email": "john.new@example.com"
   }'
 ```
-**Expected Response:** `409 Conflict` with error message
+**Expected Response:** `200 OK` with JWT token (updates email if provided)
 
 ### 4. Update Email for Existing User
 ```bash
@@ -64,37 +52,45 @@ curl -X POST http://localhost:8080/auth/update-email \
 ```
 **Expected Response:** `200 OK` with success message
 
-### 5. Update Email to Already Used Email (Should Fail)
+### 5. Update Email for Existing User
 ```bash
 curl -X POST http://localhost:8080/auth/update-email \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "john@example.com"
+    "email": "jane.new@example.com"
   }'
 ```
-**Expected Response:** `409 Conflict` with error message
+**Expected Response:** `200 OK` with success message
+
+## Mock Authentication Behavior
+
+The system follows these rules:
+1. **Accepts any username/password combination**
+2. **Creates new user if username doesn't exist**
+3. **Returns existing user if username exists**
+4. **Updates email if provided and user doesn't have one**
+5. **Always returns a valid JWT token**
 
 ## Error Response Examples
 
-### 409 Conflict - Email Already Exists
+### 400 Bad Request - Invalid Data
 ```json
 {
-  "error": "Email is already registered with another account"
+  "error": "Invalid request data"
 }
 ```
 
-### 409 Conflict - Username Already Taken
+### 500 Internal Server Error
 ```json
 {
-  "error": "Username is already taken"
+  "error": "Login failed"
 }
 ```
 
-## Database Constraints
+## Database Behavior
 
-The system enforces email uniqueness at two levels:
-1. **Application Level**: Pre-checks before database operations
-2. **Database Level**: Prisma schema enforces unique constraint on email field
-
-This ensures data integrity even if multiple requests are processed simultaneously.
+- Users are created automatically on first login
+- Username is used as the unique identifier
+- Email is optional and can be updated later
+- No password validation (mock authentication)
