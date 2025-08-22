@@ -1,7 +1,6 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { z } = require('zod');
-const auth = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -44,33 +43,6 @@ router.post('/login', async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Login failed', detail: String(error) });
-  }
-});
-
-// POST /auth/update-email
-router.post('/update-email', auth, async (req, res) => {
-  const { email } = req.body;
-  const userId = req.user?.sub;
-  
-  if (!userId) {
-    return res.status(401).json({ error: 'Not authenticated' });
-  }
-  
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
-  
-  try {
-    const prisma = req.app.get('prisma');
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: { email }
-    });
-    
-    res.json({ success: true, email: user.email });
-  } catch (error) {
-    console.error('Failed to update email:', error);
-    res.status(500).json({ error: 'Failed to update email' });
   }
 });
 

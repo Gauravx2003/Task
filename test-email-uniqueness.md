@@ -38,30 +38,7 @@ curl -X POST http://localhost:8080/auth/login \
 ```
 **Expected Response:** `200 OK` with JWT token (updates email if provided)
 
-### 4. Update Email for Existing User
-```bash
-# First get a token for jane_smith
-TOKEN="your-jwt-token-here"
 
-curl -X POST http://localhost:8080/auth/update-email \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "jane.new@example.com"
-  }'
-```
-**Expected Response:** `200 OK` with success message
-
-### 5. Update Email for Existing User
-```bash
-curl -X POST http://localhost:8080/auth/update-email \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "jane.new@example.com"
-  }'
-```
-**Expected Response:** `200 OK` with success message
 
 ## Mock Authentication Behavior
 
