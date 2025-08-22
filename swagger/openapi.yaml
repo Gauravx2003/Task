@@ -166,9 +166,43 @@ components:
         error: { type: string }
         detail: { type: string }
 paths:
+  /auth/register:
+    post:
+      summary: Register a new user and returns JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email or username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /auth/login:
     post:
-      summary: Mock login (accepts any username/password) and returns JWT
+      summary: Login with existing username/password and returns JWT
       requestBody:
         required: true
         content:

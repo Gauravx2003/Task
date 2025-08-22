@@ -4,7 +4,7 @@
 
 ### 1. First User Registration
 ```bash
-curl -X POST http://localhost:8080/auth/login \
+curl -X POST http://localhost:8080/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "john_doe",
@@ -16,7 +16,7 @@ curl -X POST http://localhost:8080/auth/login \
 
 ### 2. Second User with Different Email
 ```bash
-curl -X POST http://localhost:8080/auth/login \
+curl -X POST http://localhost:8080/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "jane_smith",
@@ -28,12 +28,24 @@ curl -X POST http://localhost:8080/auth/login \
 
 ### 3. Third User with Existing Email (Should Fail)
 ```bash
-curl -X POST http://localhost:8080/auth/login \
+curl -X POST http://localhost:8080/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "bob_wilson",
     "password": "password789",
     "email": "john@example.com"
+  }'
+```
+**Expected Response:** `409 Conflict` with error message
+
+### 3b. User with Duplicate Username (Should Fail)
+```bash
+curl -X POST http://localhost:8080/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "john_doe",
+    "password": "password789",
+    "email": "bob@example.com"
   }'
 ```
 **Expected Response:** `409 Conflict` with error message

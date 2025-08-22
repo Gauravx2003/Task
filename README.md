@@ -39,11 +39,16 @@ docker run -p 8080:8080 --env-file .env ai-quizzer
 ```
 
 ## 2) Try it
-### Login (gets JWT)
+### Register (creates new user and gets JWT)
 ```bash
-curl -X POST http://localhost:8080/auth/login   -H "Content-Type: application/json"   -d '{"username":"gaurav","password":"any","email":"user@example.com"}'
+curl -X POST http://localhost:8080/auth/register   -H "Content-Type: application/json"   -d '{"username":"gaurav","password":"any","email":"user@example.com"}'
 ```
 Copy the `token` value from the response.
+
+### Login (existing users)
+```bash
+curl -X POST http://localhost:8080/auth/login   -H "Content-Type: application/json"   -d '{"username":"gaurav","password":"any"}'
+```
 
 ### Email Setup (Optional)
 To enable email notifications:
