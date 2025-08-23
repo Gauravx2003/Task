@@ -13,7 +13,7 @@ async function gradeShortAnswerAI(question, answerKey, givenText) {
   const rubric = answerKey?.rubric || 'Use the keywords as the main rubric.';
   const keywords = Array.isArray(answerKey?.keywords) ? answerKey.keywords : [];
 
-  const system = 'You are a strict but fair grader. Only return JSON with { "score": number(0..1), "feedback": string }.';
+  const system = 'You are a fair grader. Consider synonyms, scientific phrasing, and equivalent wording as correct. If the student answer demonstrates understanding, award full credit. Only with completely wrong answers give 0. Only return JSON with { "score": number(0..1), "feedback": string }.';
   const user = `Question: ${question.text}
 Rubric: ${rubric}
 Keywords: ${JSON.stringify(keywords)}

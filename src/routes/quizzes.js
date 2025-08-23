@@ -174,8 +174,11 @@ router.post('/:quizId/submit', async (req, res) => {
       if (!result.isCorrect) mistakes.push({ question: q.text, feedback: result.feedback });
     }
 
-    // 4. Compute % score
-    const scorePercent = Math.round((totalScore / quiz.questions.length) * 100);
+    
+    // 4. Compute final scores
+    const maxScore = quiz.questions.length; // 1 point per question
+    const scorePercent = Math.round((totalScore / maxScore) * 100);
+
 
     // 5. Generate suggestions (AI, fallback safe)
     const suggestions = await generateSuggestions(mistakes, quiz.subject, scorePercent);
@@ -210,11 +213,14 @@ router.post('/:quizId/submit', async (req, res) => {
     // 8. Return result
     res.json({
       attemptId: attempt.id,
+      totalScore,
+      maxScore,
       scorePercent,
       perQuestion,
       suggestions,
       emailSent: emailResult?.success || false
     });
+    
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Submit failed', detail: String(err) });
