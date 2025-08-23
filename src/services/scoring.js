@@ -2,11 +2,18 @@ const { chatJSON, chat } = require('./ai');
 
 /** Deterministic MCQ grading */
 function gradeMCQ(answerKey, given) {
-  const correctId = answerKey?.correctOptionId;
-  const chosen = given?.optionId;
-  const ok = !!correctId && !!chosen && correctId === chosen;
-  return { isCorrect: ok, score: ok ? 1 : 0, feedback: ok ? 'Correct' : 'Incorrect' };
+  const correctId = String(answerKey?.correctOptionId || '').trim().toUpperCase();
+  const chosen = String(given?.optionId || '').trim().toUpperCase();
+
+  const ok = correctId && chosen && correctId === chosen;
+
+  return { 
+    isCorrect: ok, 
+    score: ok ? 1 : 0, 
+    feedback: ok ? 'Correct' : `Incorrect (Expected: ${correctId}, Got: ${chosen})` 
+  };
 }
+
 
 /** Short-answer grading via AI (0..1) */
 async function gradeShortAnswerAI(question, answerKey, givenText) {
