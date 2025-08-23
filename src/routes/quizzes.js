@@ -21,7 +21,6 @@ const generateSchema = z.object({
 // Day 1: return stub data but write a Quiz row in DB
 // POST /quizzes/generate
 router.post('/generate', async (req, res) => {
-  //console.log("Request ", req.body)
   const userId = req.user.sub;
   const { grade, subject, count = 5 } = req.body;
 
@@ -43,7 +42,7 @@ Each object must have: id(string), type("mcq" or "short"), difficulty("easy"/"me
 If mcq: include options(array of {id,text}) and answerKey.correctOptionId.
 If short: include answerKey.keywords (array of strings).
 
-For MCQs: Make distractors plausible but clearly incorrect.`;
+For MCQs: Make distractors plausible but clearly incorrect.`;  
 
     const userPrompt = `Subject: ${subject}, Grade: ${grade}.
 Generate ${count} diverse questions with this difficulty split: ${JSON.stringify(mix)}.
@@ -61,7 +60,32 @@ Session ID: ${Date.now()} (for randomization)`;
     const questionsRaw = await chatJSON(system, userPrompt, { temperature: 0.9, max_tokens: 1500 });
     const questions = QuestionArraySchema.parse(questionsRaw);
 
-    // 3. Save quiz + questions in DB
+    // 3. Normalize MCQ option IDs (A, B, C, D)
+    const normalizedQuestions = questions.map(q => {
+      if (q.type === 'mcq' && Array.isArray(q.options)) {
+        const letters = ['A', 'B', 'C', 'D'];
+        const newOptions = q.options.map((opt, idx) => ({
+          id: letters[idx] || `X${idx}`, // fallback if >4
+          text: opt.text
+        }));
+
+        // remap correctOptionId to the new letter
+        let newAnswerKey = q.answerKey;
+        if (q.answerKey?.correctOptionId) {
+          const originalIndex = q.options.findIndex(o => 
+            String(o.id).toLowerCase() === String(q.answerKey.correctOptionId).toLowerCase()
+          );
+          if (originalIndex >= 0) {
+            newAnswerKey = { correctOptionId: letters[originalIndex] };
+          }
+        }
+
+        return { ...q, options: newOptions, answerKey: newAnswerKey };
+      }
+      return q;
+    });
+
+    // 4. Save quiz + questions in DB
     const quiz = await prisma.quiz.create({
       data: {
         grade,
@@ -69,7 +93,7 @@ Session ID: ${Date.now()} (for randomization)`;
         creatorUserId: userId,
         difficultyMix: mix,
         questions: {
-          create: questions.map(q => ({
+          create: normalizedQuestions.map(q => ({
             text: q.text,
             type: q.type,
             difficulty: q.difficulty,
@@ -81,7 +105,7 @@ Session ID: ${Date.now()} (for randomization)`;
       include: { questions: true }
     });
 
-    // 4. Hide answers before sending back
+    // 5. Hide answers before sending back
     const safeQuestions = quiz.questions.map(q => ({
       id: q.id,
       text: q.text,
@@ -96,6 +120,7 @@ Session ID: ${Date.now()} (for randomization)`;
     res.status(502).json({ error: 'AI generation failed', detail: String(err) });
   }
 });
+
 
 
 // POST /quizzes/:quizId/questions/:questionId/hint
