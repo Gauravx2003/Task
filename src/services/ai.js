@@ -38,14 +38,28 @@ async function chat(messages, { temperature = 0.2, max_tokens = 1200 } = {}) {
 }
 
 /** JSON-safe helper: asks the model to strictly return JSON and parses it. */
+/** JSON-safe helper: asks the model to strictly return JSON and parses it. */
 async function chatJSON(system, user, { temperature = 0.1, max_tokens = 1600 } = {}) {
   const messages = [
     { role: 'system', content: system },
-    { role: 'user', content: user + '\n\nReturn ONLY valid JSON. No prose.' }
+    { role: 'user', content: user + '\n\nReturn ONLY valid JSON. No prose, no markdown, no backticks.' }
   ];
+
   const text = await chat(messages, { temperature, max_tokens });
-  const cleaned = text.trim().replace(/^```json\s*|\s*```$/g, '');
-  return JSON.parse(cleaned);
+
+  // Strip code fences anywhere, not just start/end
+  const cleaned = text
+    .replace(/```json/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch (err) {
+    console.error("❌ Failed to parse AI JSON:", text);
+    throw new Error("AI returned invalid JSON");
+  }
 }
+
 
 module.exports = { chat, chatJSON };
