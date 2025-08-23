@@ -111,8 +111,11 @@ Session ID: ${Date.now()} (for randomization)`;
       text: q.text,
       type: q.type,
       difficulty: q.difficulty,
-      options: q.options
+      options: q.options,
+      // expose answers ONLY in dev/testing
+      ...(process.env.NODE_ENV !== "production" && { answerKey: q.answerKey })
     }));
+    
 
     res.json({ quizId: quiz.id, questions: safeQuestions });
   } catch (err) {
