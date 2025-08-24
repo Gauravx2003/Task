@@ -6,6 +6,8 @@ A complete AI-powered quiz generation and evaluation system built with **Node.js
 
 🌐 Hosted on Render: [https://task-5-e95m.onrender.com/docs/]
 
+🧾 Postman Collections: [Postman Collection Link](https://www.postman.com/backend-api-4914/workspace/quizzer/collection/41261946-4a4b341a-3099-4704-a729-31e4521b0d34?action=share&source=copy-link&creator=41261946)
+
 > You can directly access the APIs on the hosted URL, or run locally via Docker as described below.
 
 ## Table of Contents
@@ -326,22 +328,6 @@ curl -X POST http://localhost:8080/quizzes/{quizId}/questions/{questionId}/hint 
   -H "Content-Type: application/json" \
   -d '{"userAnswer": {"text": "I think it is photosynthesis"}}'
 ```
-
-## Postman Collections
-
-You can test the APIs using the provided Postman Collection:
-
-🔗 [Postman Collection Link](https://www.postman.com/backend-api-4914/workspace/quizzer/collection/41261946-4a4b341a-3099-4704-a729-31e4521b0d34?action=share&creator=41261946&active-environment=41261946-3d2c043e-d004-4bd6-80d7-1c41b594ed4d)
-
-### Environment Variables
-
-Please set the following environment variables in Postman before testing:
-
-- **`BASE_URL`** → The API base URL (e.g., `http://localhost:9090`)
-- **`TOKEN`** → JWT token (obtained after successful authentication)
-- **`MODE`** → Answer mode for submission (use `"RANDOM"`)
-
-⚡️ _All other variables will be created automatically by the collection scripts, or you can create them as empty placeholders if needed._
 
 ## Features
 
