@@ -54,16 +54,15 @@ EMAIL_USER="your-email@gmail.com"
 EMAIL_PASSWORD="your-app-specific-password"
 ```
 
-### 3. Run with Docker
+### 3. Run with Docker ( Recommended )
 
 ```bash
 # Simple run
 docker run -p 8080:8080 --env-file .env gauravdocker928/backend-service:latest
 
-# Or with Docker Compose (recommended)
 ```
 
-### 4. Docker Compose Setup (Recommended)
+### 4. Docker Compose Setup ( Only If you want to use Docker Compose)
 
 Create a `docker-compose.yml` file:
 
