@@ -1,32 +1,35 @@
-# AI Quizzer Backend — Day 1 Scaffold
+# AI Quizzer Backend — Docker Deployment
 
-This repo is your Day 1 baseline: Node.js + Express + Prisma (Postgres), JWT mock auth, Swagger docs, and stub quiz routes.
+A complete AI-powered quiz generation and evaluation system built with Node.js, Express, Prisma, and Groq AI integration.
 
 ## Table of Contents
-- [Prerequisites](#prerequisites)
-- [Setup Instructions](#setup-instructions)
+- [Quick Start with Docker](#quick-start-with-docker)
+- [Environment Configuration](#environment-configuration)
 - [AI Integration](#ai-integration)
 - [API Usage](#api-usage)
-- [Project Structure](#project-structure)
+- [Features](#features)
 
-## Prerequisites
-- Node.js 20+
-- Git
-- A Postgres database URL (Neon/Railway/Render/Heroku/etc.)
+## Quick Start with Docker
+
+### Prerequisites
+- Docker and Docker Compose installed
+- A PostgreSQL database (cloud recommended)
 - Groq API key for AI functionality
 - (Optional) Gmail account for email notifications
-- (Optional) VS Code REST Client or Postman
 
-## Setup Instructions
+### 1. Pull the Docker Image
+```bash
+docker pull your-image:tag
+```
 
-### Environment Variables
-Create a `.env` file in the root directory with the following variables:
+### 2. Create Environment File
+Create a `.env` file with your configuration:
 
 ```env
-# Database Configuration
-DATABASE_URL="postgresql://username:password@localhost:5432/quizzer"
+# Database Configuration (Required)
+DATABASE_URL="postgresql://username:password@host:5432/database"
 
-# JWT Authentication
+# JWT Authentication (Required)
 JWT_SECRET="your-super-secret-jwt-key-here"
 
 # AI Integration (Required)
@@ -39,66 +42,117 @@ EMAIL_USER="your-email@gmail.com"
 EMAIL_PASSWORD="your-app-specific-password"
 ```
 
-### Getting Your Groq API Key
+### 3. Run with Docker
+```bash
+# Simple run
+docker run -p 8080:8080 --env-file .env your-image:tag
+
+# Or with Docker Compose (recommended)
+```
+
+### 4. Docker Compose Setup (Recommended)
+Create a `docker-compose.yml` file:
+
+```yaml
+version: '3.8'
+
+services:
+  app:
+    image: your-image:tag
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - AI_MODEL=${AI_MODEL}
+      - EMAIL_SERVICE=${EMAIL_SERVICE}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8080/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Include PostgreSQL if you don't have a cloud database
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=quizzer
+      - POSTGRES_USER=quizzer
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+```
+
+Then run:
+```bash
+docker-compose up -d
+```
+
+### 5. Verify Deployment
+The application will be available at:
+- **API**: http://localhost:8080
+- **Swagger Docs**: http://localhost:8080/docs
+- **Health Check**: http://localhost:8080/health
+
+## Environment Configuration
+
+### Required Variables
+
+#### Database Configuration
+```env
+DATABASE_URL="postgresql://username:password@host:5432/database"
+```
+
+**Cloud Database Providers (Recommended):**
+- **Neon**: https://neon.tech/ (Free tier available)
+- **Railway**: https://railway.app/
+- **Render**: https://render.com/
+- **Heroku Postgres**: https://www.heroku.com/postgres
+
+#### JWT Authentication
+```env
+JWT_SECRET="your-super-secret-jwt-key-here"
+```
+Generate a secure random string (32+ characters recommended).
+
+#### AI Integration
+```env
+GROQ_API_KEY="your-groq-api-key-here"
+AI_MODEL="llama-3.3-70b-versatile"
+```
+
+**Getting Your Groq API Key:**
 1. Visit [Groq Console](https://console.groq.com/)
 2. Sign up for a free account
 3. Navigate to API Keys section
 4. Create a new API key
 5. Copy the key to your `.env` file
 
-### Local Development Setup
+### Optional Variables
 
-```bash
-# Clone the repository
-git clone <your-repo-url>
-cd ai-quizzer-backend
-
-# Install dependencies
-npm install
-
-# Generate Prisma client
-npx prisma generate
-
-# Run database migrations
-npx prisma migrate dev --name init
-
-# Start development server
-npm run dev
+#### Email Notifications
+```env
+EMAIL_SERVICE="gmail"
+EMAIL_USER="your-email@gmail.com"
+EMAIL_PASSWORD="your-app-specific-password"
 ```
 
-The server will be available at:
-- **API**: http://localhost:8080
-- **Swagger Docs**: http://localhost:8080/docs
-- **Health Check**: http://localhost:8080/health
-
-### Docker Setup (Recommended for Production)
-
-```bash
-# Build and run with Docker Compose
-docker-compose up --build
-
-# Or run individual containers
-docker build -t ai-quizzer .
-docker run -p 8080:8080 --env-file .env ai-quizzer
-```
-
-### Database Setup Options
-
-#### Option 1: Local PostgreSQL
-```bash
-# Install PostgreSQL locally
-# Create database
-createdb quizzer
-
-# Update DATABASE_URL in .env
-DATABASE_URL="postgresql://username:password@localhost:5432/quizzer"
-```
-
-#### Option 2: Cloud Database (Recommended)
-- **Neon**: https://neon.tech/ (Free tier available)
-- **Railway**: https://railway.app/
-- **Render**: https://render.com/
-- **Heroku Postgres**: https://www.heroku.com/postgres
+**Gmail Setup:**
+1. Enable 2-factor authentication on your Gmail account
+2. Generate an app-specific password
+3. Use the app password (not your regular Gmail password)
 
 ## AI Integration
 
@@ -116,7 +170,7 @@ This application uses **Groq** as the AI provider for fast, cost-effective langu
 - `llama-3.1-70b-versatile` (High quality)
 - `llama-3.1-8b-instant` (Faster, cheaper)
 
-#### API Endpoints Used
+#### API Configuration
 - **Base URL**: `https://api.groq.com/openai/v1/chat/completions`
 - **Authentication**: Bearer token (API key)
 - **Format**: OpenAI-compatible chat completions
@@ -171,25 +225,24 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 - **Model selection**: Use faster models for simple tasks
 - **Batch processing**: Group similar requests when possible
 
-## 0) Prereqs
-- Node.js 20+
-- Git
-- A Postgres database URL (Neon/Railway/Render/Heroku/etc.)
-- (Optional) VS Code REST Client or Postman
-
 ## API Usage
 
 ### 1. Authentication
 ```bash
 # Login (gets JWT) - accepts any username/password
-curl -X POST http://localhost:8080/auth/login   -H "Content-Type: application/json"   -d '{"username":"gaurav","password":"any","email":"user@example.com"}'
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"gaurav","password":"any","email":"user@example.com"}'
 ```
 Copy the `token` value from the response.
 
 ### 2. Generate Quiz
 ```bash
 TOKEN=PASTE_JWT_TOKEN_HERE
-curl -X POST http://localhost:8080/quizzes/generate   -H "Authorization: Bearer $TOKEN"   -H "Content-Type: application/json"   -d '{"grade":"6","subject":"science","count":10}'
+curl -X POST http://localhost:8080/quizzes/generate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"grade":"6","subject":"science","count":10}'
 ```
 
 ### 3. Submit Answers
@@ -212,54 +265,107 @@ curl -X GET "http://localhost:8080/quizzes/leaderboard?grade=6&subject=science" 
   -H "Authorization: Bearer $TOKEN"
 ```
 
-### Email Setup (Optional)
-To enable email notifications:
-1. Add email variables to your `.env` file
-2. For Gmail: Use an app-specific password (not your regular password)
-3. Include email in login request to register it
-4. Quiz results will be automatically emailed after submission
-
-## Development
-
-### Available Scripts
-- `npm run dev` - Start development server with nodemon
-- `npm start` - Start production server
-- `npm run prisma:generate` - Generate Prisma client
-- `npm run prisma:migrate` - Run database migrations
-
-### Testing the API
-- Use the Swagger UI at `/docs` for interactive testing
-- Import the OpenAPI spec into Postman
-- Use the provided curl examples above
-
-### Monitoring & Debugging
-- Health check endpoint: `/health`
-- Logs are output to console (structured with Pino)
-- Database queries can be debugged with Prisma logging
-
-## Project structure
+### 5. Get Quiz History
+```bash
+# Get user's quiz history
+curl -X GET "http://localhost:8080/quizzes/history" \
+  -H "Authorization: Bearer $TOKEN"
 ```
-.
-├─ prisma/
-│  └─ schema.prisma
-├─ src/
-│  ├─ middleware/auth.js
-│  ├─ routes/
-│  │  ├─ auth.js
-│  │  └─ quizzes.js
-│  ├─ services/
-│  │  ├─ ai.js
-│  │  ├─ adaptive.js
-│  │  ├─ email.js
-│  │  ├─ scoring.js
-│  │  └─ validators.js
-│  └─ server.js
-├─ swagger/
-│  └─ openapi.yaml
-├─ Dockerfile
-├─ docker-compose.yml
-├─ .dockerignore
-├─ .gitignore
-├─ package.json
-└─ README.md
+
+### 6. Get Hints
+```bash
+# Get a hint for a specific question
+curl -X POST http://localhost:8080/quizzes/{quizId}/questions/{questionId}/hint \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"userAnswer": {"text": "I think it is photosynthesis"}}'
 ```
+
+## Features
+
+### Core Functionality
+- **AI-Powered Quiz Generation**: Creates diverse, grade-appropriate questions
+- **Adaptive Difficulty**: Adjusts question difficulty based on user performance
+- **Multiple Question Types**: Support for MCQ and short-answer questions
+- **Intelligent Grading**: AI-powered evaluation with detailed feedback
+- **Hint System**: Context-aware hints without revealing answers
+- **Study Suggestions**: Personalized recommendations based on performance
+
+### User Management
+- **Mock Authentication**: Simple JWT-based authentication for development
+- **User Profiles**: Automatic user creation and management
+- **Quiz History**: Track all quiz attempts and scores
+- **Email Notifications**: Optional email results after quiz completion
+
+### Analytics & Competition
+- **Leaderboards**: Grade and subject-specific rankings
+- **Performance Tracking**: Detailed analytics on user performance
+- **Retry System**: Allow users to retake quizzes
+- **Statistics**: Comprehensive stats for leaderboards
+
+### Technical Features
+- **RESTful API**: Clean, well-documented API endpoints
+- **Swagger Documentation**: Interactive API documentation at `/docs`
+- **Health Monitoring**: Built-in health check endpoint
+- **Docker Support**: Containerized deployment
+- **Database Migrations**: Automated schema management
+- **Error Handling**: Comprehensive error handling and logging
+
+## Monitoring & Debugging
+
+### Health Check
+```bash
+curl http://localhost:8080/health
+```
+
+### Docker Logs
+```bash
+# View application logs
+docker logs <container-name>
+
+# Follow logs in real-time
+docker logs -f <container-name>
+
+# With Docker Compose
+docker-compose logs -f app
+```
+
+### Database Connection
+The application will automatically run database migrations on startup. Ensure your `DATABASE_URL` is correctly configured and the database is accessible.
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Database Connection Failed**
+   - Verify `DATABASE_URL` is correct
+   - Ensure database server is running and accessible
+   - Check firewall settings for cloud databases
+
+2. **AI Generation Failed**
+   - Verify `GROQ_API_KEY` is valid
+   - Check Groq API status and rate limits
+   - Ensure internet connectivity from container
+
+3. **Email Notifications Not Working**
+   - Verify email credentials are correct
+   - For Gmail, use app-specific password
+   - Check email service configuration
+
+4. **Container Won't Start**
+   - Check Docker logs for error messages
+   - Verify all required environment variables are set
+   - Ensure ports are not already in use
+
+### Support
+- Check the Swagger documentation at `/docs` for API details
+- Monitor application logs for detailed error information
+- Verify environment variables are properly configured
+
+## Security Notes
+
+- Change the default `JWT_SECRET` to a secure random string
+- Use environment variables for all sensitive configuration
+- Consider using Docker secrets for production deployments
+- Regularly update the Docker image for security patches
+- Use HTTPS in production environments
