@@ -112,9 +112,9 @@ Session ID: ${Date.now()} (for randomization)`;
       type: q.type,
       difficulty: q.difficulty,
       options: q.options,
-      // expose answers ONLY in dev/testing
-      ...(process.env.NODE_ENV !== "production" && { answerKey: q.answerKey })
+      answerKey: q.answerKey
     }));
+    
     
 
     res.json({ quizId: quiz.id, questions: safeQuestions });
@@ -324,31 +324,27 @@ router.get('/leaderboard', async (req, res) => {
   const { grade, subject, limit = 10, includeStats = 'false', period } = req.query;
 
   try {
-    // Validate required parameters
     if (!grade || !subject) {
-      return res.status(400).json({ 
-        error: 'Both grade and subject are required' 
+      return res.status(400).json({
+        error: 'Both grade and subject are required'
       });
     }
 
-    // Parse limit with validation
     const limitNum = Math.min(Math.max(parseInt(limit) || 10, 1), 50);
 
-    // Build where clause
+    // Base where clause
     const whereClause = {
-      completedAt: { not: null }, // Only completed attempts
-      scorePercent: { not: null }, // Only attempts with scores
+      completedAt: { not: null },
+      scorePercent: { not: null },
       quiz: {
         grade: String(grade),
         subject: String(subject)
       }
     };
 
-    // Add time period filter if specified
     if (period) {
       const now = new Date();
       let startDate;
-      
       switch (period) {
         case 'today':
           startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -365,37 +361,51 @@ router.get('/leaderboard', async (req, res) => {
         default:
           return res.status(400).json({ error: 'Invalid period. Use: today, week, month, year' });
       }
-      
       whereClause.completedAt = { ...whereClause.completedAt, gte: startDate };
     }
 
-    // Get top scores for the specified grade and subject
-    const leaderboard = await prisma.attempt.findMany({
+    // Step 1: Group by userId + quizId, take max score
+    const grouped = await prisma.attempt.groupBy({
+      by: ['userId', 'quizId'],
       where: whereClause,
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true
-          }
-        },
-        quiz: {
-          select: {
-            id: true,
-            grade: true,
-            subject: true
-          }
-        }
-      },
-      orderBy: [
-        { scorePercent: 'desc' }, // Highest scores first
-        { completedAt: 'asc' }    // Earlier completion breaks ties
-      ],
-      take: limitNum
+      _max: {
+        scorePercent: true,
+        completedAt: true
+      }
     });
 
-    // Transform data for response
-    const leaderboardData = leaderboard.map((attempt, index) => ({
+    // Step 2: Fetch details for those max scores
+    const attempts = await Promise.all(
+      grouped.map(async g => {
+        const bestAttempt = await prisma.attempt.findFirst({
+          where: {
+            userId: g.userId,
+            quizId: g.quizId,
+            scorePercent: g._max.scorePercent
+          },
+          include: {
+            user: { select: { id: true, username: true } },
+            quiz: { select: { id: true, grade: true, subject: true } }
+          },
+          orderBy: { completedAt: 'asc' } // break ties on earlier completion
+        });
+        return bestAttempt;
+      })
+    );
+
+    // Step 3: Sort by scorePercent desc, then completedAt asc
+    const sortedAttempts = attempts
+      .filter(Boolean)
+      .sort((a, b) => {
+        if (b.scorePercent !== a.scorePercent) {
+          return b.scorePercent - a.scorePercent;
+        }
+        return new Date(a.completedAt) - new Date(b.completedAt);
+      })
+      .slice(0, limitNum);
+
+    // Step 4: Transform to response
+    const leaderboardData = sortedAttempts.map((attempt, index) => ({
       rank: index + 1,
       username: attempt.user.username,
       scorePercent: attempt.scorePercent,
@@ -404,20 +414,15 @@ router.get('/leaderboard', async (req, res) => {
       attemptId: attempt.id
     }));
 
-    // Calculate statistics if requested
+    // Stats (optional)
     let stats = null;
     if (includeStats === 'true') {
-      const allScores = await prisma.attempt.findMany({
-        where: whereClause,
-        select: { scorePercent: true }
-      });
-
-      const scores = allScores.map(a => Number(a.scorePercent));
+      const scores = attempts.map(a => Number(a.scorePercent));
       if (scores.length > 0) {
         const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-        const sorted = scores.sort((a, b) => a - b);
+        const sorted = [...scores].sort((a, b) => a - b);
         const median = sorted[Math.floor(sorted.length / 2)];
-        
+
         stats = {
           totalParticipants: scores.length,
           averageScore: Math.round(avg * 100) / 100,
@@ -438,12 +443,13 @@ router.get('/leaderboard', async (req, res) => {
 
   } catch (err) {
     console.error('Leaderboard query failed:', err);
-    res.status(500).json({ 
-      error: 'Failed to fetch leaderboard', 
-      detail: String(err) 
+    res.status(500).json({
+      error: 'Failed to fetch leaderboard',
+      detail: String(err)
     });
   }
 });
+
 
 module.exports = router;
 

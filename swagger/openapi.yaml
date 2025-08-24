@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: AI Quizzer API (Day 1 Scaffold)
+  title: AI Quizzer API 
   version: 0.1.0
 servers:
-  - url: https://task-3-xzwu.onrender.com
+  - url: https://task-5-e95m.onrender.com
 components:
   securitySchemes:
     bearerAuth:
@@ -197,7 +197,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /quizzes/generate:
     post:
-      summary: Generate a quiz (Day 1 stub, creates DB quiz row and returns placeholder questions)
+      summary: Generate a quiz - Returns AI generated questions
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -220,7 +220,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /quizzes/{quizId}/questions/{questionId}/hint:
     post:
-      summary: Get a hint for a question (Day 1 stub)
+      summary: Get a hint for a question 
       security: [{ bearerAuth: [] }]
       parameters:
         - name: quizId
@@ -258,7 +258,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /quizzes/{quizId}/submit:
     post:
-      summary: Submit answers and get evaluation (Day 1 stub)
+      summary: Submit answers and get evaluation 
       security: [{ bearerAuth: [] }]
       parameters:
         - name: quizId
@@ -286,7 +286,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /quizzes/history:
     get:
-      summary: Get quiz attempt history (Day 1 stub)
+      summary: Get quiz attempt history 
       security: [{ bearerAuth: [] }]
       parameters:
         - in: query

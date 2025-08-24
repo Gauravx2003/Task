@@ -55,6 +55,7 @@ async function chatJSON(system, user, { temperature = 0.1, max_tokens = 1600 } =
 
   try {
     return JSON.parse(cleaned);
+    console.log("✅ Parsed AI JSON:", JSON.parse(cleaned));
   } catch (err) {
     console.error("❌ Failed to parse AI JSON:", text);
     throw new Error("AI returned invalid JSON");
