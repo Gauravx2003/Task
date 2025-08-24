@@ -62,7 +62,7 @@ docker run -p 8080:8080 --env-file .env gauravdocker928/backend-service:latest
 
 ```
 
-### 4. Docker Compose Setup ( Only If you want to use Docker Compose)
+### 4. Docker Compose Setup ( Optional : Only If you want to use Docker Compose )
 
 Create a `docker-compose.yml` file:
 
