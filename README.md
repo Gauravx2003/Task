@@ -4,7 +4,7 @@ A complete AI-powered quiz generation and evaluation system built with **Node.js
 
 ## Live Deployment
 
-🌐 Hosted on Render: [https://task-5-e95m.onrender.com/docs/](LINK)
+🌐 Hosted on Render: [https://task-5-e95m.onrender.com/docs/]
 
 > You can directly access the APIs on the hosted URL, or run locally via Docker as described below.
 
