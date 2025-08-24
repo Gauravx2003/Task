@@ -289,6 +289,7 @@ curl -X POST http://localhost:8080/quizzes/generate \
 ### 3. Submit Answers
 
 ```bash
+# use "value":{"optionId":"A"} for MCQs and "value":{"text":""} for textual/One-word answer
 curl -X POST http://localhost:8080/quizzes/{quizId}/submit \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
