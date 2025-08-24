@@ -30,7 +30,7 @@ A complete AI-powered quiz generation and evaluation system built with **Node.js
 ### 1. Pull the Docker Image
 
 ```bash
-docker pull your-image:tag
+docker pull gauravdocker928/backend-service:latest
 ```
 
 ### 2. Create Environment File
@@ -58,7 +58,7 @@ EMAIL_PASSWORD="your-app-specific-password"
 
 ```bash
 # Simple run
-docker run -p 8080:8080 --env-file .env your-image:tag
+docker run -p 8080:8080 --env-file .env gauravdocker928/backend-service:latest
 
 # Or with Docker Compose (recommended)
 ```
@@ -72,7 +72,7 @@ version: "3.8"
 
 services:
   app:
-    image: your-image:tag
+    image: gauravdocker928/backend-service:latest
     ports:
       - "8080:8080"
     environment:
