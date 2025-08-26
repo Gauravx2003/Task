@@ -9,6 +9,9 @@ const yaml = require('js-yaml');
 
 const authRoutes = require('./routes/auth');
 const quizzesRoutes = require('./routes/quizzes');
+const usersRoutes = require('./routes/users');
+const searchRoutes = require('./routes/search');
+const analyticsRoutes = require('./routes/analytics');
 const auth = require('./middleware/auth');
 
 const app = express();
@@ -34,6 +37,9 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.use('/auth', authRoutes);
 app.use('/quizzes', auth, quizzesRoutes);
+app.use('/users', auth, usersRoutes);
+app.use('/search', auth, searchRoutes);
+app.use('/analytics', auth, analyticsRoutes);
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
